@@ -1,0 +1,8 @@
+bin/
+obj/
+lib/
+__pycache__/
+*.pyc
+adapters/_Test*/
+tools/tests/fixtures/FakeHorrorGame/out/
+dist/

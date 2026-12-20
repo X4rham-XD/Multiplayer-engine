@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Steam transport: SteamNetworkingSockets over Valve's relay (SDR), so nobody forwards ports and peers are
+       addressed by SteamID. Uses Facepunch.Steamworks (MIT), which ships Valve's redistributable steam_api64.dll. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>10.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>MultiEngine.Steam</AssemblyName>
+    <RootNamespace>MultiEngine.Steam</RootNamespace>
+    <Version>0.2.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../MultiEngine.Core/MultiEngine.Core.csproj" />
+    <PackageReference Include="Facepunch.Steamworks" Version="2.3.3" />
+  </ItemGroup>
+</Project>

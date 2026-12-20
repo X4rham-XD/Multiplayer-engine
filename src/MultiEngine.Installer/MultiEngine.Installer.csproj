@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Windows Forms app (plain references instead of UseWindowsForms so it also builds on Linux) on .NET Framework 4.8 (built into Windows 10/11, so nothing else to install).
+       Builds on Windows or Linux: dotnet build -c Release -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>MultiEngine</AssemblyName>
+    <RootNamespace>MultiEngine.Installer</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>Multi Engine</Product>
+    <Description>Multi Engine co-op installer</Description>
+    <Company>Multi Engine</Company>
+    <Copyright>Multi Engine</Copyright>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- Co-op packages embedded in the exe. Copy the latest "-full.zip" drop-ins here before building. -->
+    <PackagesDir Condition="'$(PackagesDir)' == ''">packages</PackagesDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Net" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="$(PackagesDir)\the-gassal-demo.zip" LogicalName="packages/the-gassal-demo.zip" />
+  </ItemGroup>
+</Project>

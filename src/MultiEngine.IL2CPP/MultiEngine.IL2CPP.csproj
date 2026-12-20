@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- BepInEx 6 IL2CPP build. Compiles against the interop assemblies BepInEx generates on the game's first launch
+       (BepInEx/interop) plus BepInEx/core. Those stay on the player's machine and are never shipped.
+       Point Il2CppRefs at a folder holding both sets, e.g. lib/il2cpp/TheGassal. -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>10.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>MultiEngine.IL2CPP</AssemblyName>
+    <RootNamespace>MultiEngine.IL2CPP</RootNamespace>
+    <Version>0.4.0</Version>
+    <Il2CppRefs Condition="'$(Il2CppRefs)' == ''">$(MSBuildThisFileDirectory)../../lib/il2cpp/TheGassal</Il2CppRefs>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../MultiEngine.Core/MultiEngine.Core.csproj" />
+    <ProjectReference Include="../MultiEngine.Steam/MultiEngine.Steam.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="$(Il2CppRefs)/*.dll" Private="false" />
+  </ItemGroup>
+</Project>

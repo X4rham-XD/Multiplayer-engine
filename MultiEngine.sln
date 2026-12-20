@@ -1,0 +1,57 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{1190BCF6-3C0C-4895-8C53-69C0C5A86C65}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MultiEngine.Core", "src\MultiEngine.Core\MultiEngine.Core.csproj", "{152AAC18-D452-4283-B0AA-4859417DF44C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MultiEngine.BepInEx", "src\MultiEngine.BepInEx\MultiEngine.BepInEx.csproj", "{3C8E8C26-4441-4763-A4C3-0C730E9DFAF4}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{E6E76489-DDFC-4BCB-8067-D15843723643}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MultiEngine.Core.Tests", "tests\MultiEngine.Core.Tests\MultiEngine.Core.Tests.csproj", "{B20771CE-B735-4C04-B7C5-6A0AEC947274}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MultiEngine.IL2CPP", "src\MultiEngine.IL2CPP\MultiEngine.IL2CPP.csproj", "{1C68E4B9-0D34-4047-90C8-562111EB747E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MultiEngine.Steam", "src\MultiEngine.Steam\MultiEngine.Steam.csproj", "{5F66C44A-C568-448E-8184-9FC04C74AAA9}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{152AAC18-D452-4283-B0AA-4859417DF44C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{152AAC18-D452-4283-B0AA-4859417DF44C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{152AAC18-D452-4283-B0AA-4859417DF44C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{152AAC18-D452-4283-B0AA-4859417DF44C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3C8E8C26-4441-4763-A4C3-0C730E9DFAF4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3C8E8C26-4441-4763-A4C3-0C730E9DFAF4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3C8E8C26-4441-4763-A4C3-0C730E9DFAF4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3C8E8C26-4441-4763-A4C3-0C730E9DFAF4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B20771CE-B735-4C04-B7C5-6A0AEC947274}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B20771CE-B735-4C04-B7C5-6A0AEC947274}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B20771CE-B735-4C04-B7C5-6A0AEC947274}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B20771CE-B735-4C04-B7C5-6A0AEC947274}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1C68E4B9-0D34-4047-90C8-562111EB747E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1C68E4B9-0D34-4047-90C8-562111EB747E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1C68E4B9-0D34-4047-90C8-562111EB747E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1C68E4B9-0D34-4047-90C8-562111EB747E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5F66C44A-C568-448E-8184-9FC04C74AAA9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5F66C44A-C568-448E-8184-9FC04C74AAA9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5F66C44A-C568-448E-8184-9FC04C74AAA9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5F66C44A-C568-448E-8184-9FC04C74AAA9}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{152AAC18-D452-4283-B0AA-4859417DF44C} = {1190BCF6-3C0C-4895-8C53-69C0C5A86C65}
+		{3C8E8C26-4441-4763-A4C3-0C730E9DFAF4} = {1190BCF6-3C0C-4895-8C53-69C0C5A86C65}
+		{B20771CE-B735-4C04-B7C5-6A0AEC947274} = {E6E76489-DDFC-4BCB-8067-D15843723643}
+		{1C68E4B9-0D34-4047-90C8-562111EB747E} = {1190BCF6-3C0C-4895-8C53-69C0C5A86C65}
+		{5F66C44A-C568-448E-8184-9FC04C74AAA9} = {1190BCF6-3C0C-4895-8C53-69C0C5A86C65}
+	EndGlobalSection
+EndGlobal

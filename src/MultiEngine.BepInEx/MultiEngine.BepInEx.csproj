@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>MultiEngine.BepInEx</AssemblyName>
+    <RootNamespace>MultiEngine.BepInEx</RootNamespace>
+    <Version>0.1.0</Version>
+    <!-- Folder holding BepInEx.dll and 0Harmony.dll from a BepInEx 5.4.23.6 install (BepInEx/core). Compile-time only; never shipped. -->
+    <BepInExCore Condition="'$(BepInExCore)' == ''">$(MSBuildThisFileDirectory)../../lib/BepInEx/core</BepInExCore>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../MultiEngine.Core/MultiEngine.Core.csproj" />
+    <!-- Unity reference assemblies, compile-only: the game provides the real ones at runtime -->
+    <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" IncludeAssets="compile" PrivateAssets="all" />
+    <Reference Include="BepInEx"><HintPath>$(BepInExCore)/BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BepInExCore)/0Harmony.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
+    <!-- lets the .NET SDK build net472 on any OS without a .NET Framework install -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
