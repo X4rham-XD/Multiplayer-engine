@@ -245,8 +245,10 @@ namespace MultiEngine.Installer.Core
         private static string CommonTopFolder(IEnumerable<string> names)
         {
             string first = null;
-            foreach (var n in names)
+            // Windows PowerShell's Compress-Archive writes "\" between folders, so accept both separators.
+            foreach (var raw in names)
             {
+                var n = raw.Replace('\\', '/');
                 int slash = n.IndexOf('/');
                 if (slash < 0) return string.Empty;
                 string top = n.Substring(0, slash + 1);

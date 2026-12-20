@@ -78,11 +78,22 @@ namespace MultiEngine.DreadOut
         public void DrawTag()
         {
             if (_body == null || !_visible) return;
-            var cam = Camera.main;
+            var cam = ViewCamera();
             if (cam == null) return;
             var sp = cam.WorldToScreenPoint(_body.transform.position + Vector3.up * 1.9f);
             if (sp.z <= 0) return;
             GUI.Label(new Rect(sp.x - 60, Screen.height - sp.y - 10, 120, 20), _name);
+        }
+
+        /// <summary>Camera.main needs the MainCamera tag, which not every DreadOut camera has: fall back to the deepest enabled camera.</summary>
+        static Camera ViewCamera()
+        {
+            var cam = Camera.main;
+            if (cam != null && cam.enabled) return cam;
+            Camera best = null;
+            foreach (var c in Camera.allCameras)
+                if (c.enabled && c.targetTexture == null && (best == null || c.depth > best.depth)) best = c;
+            return best;
         }
 
         public void DropBody()

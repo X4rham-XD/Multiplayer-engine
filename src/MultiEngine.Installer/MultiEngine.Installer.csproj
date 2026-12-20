@@ -9,7 +9,7 @@
     <RootNamespace>MultiEngine.Installer</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>1.2.1</Version>
+    <Version>1.2.2</Version>
     <Product>Multi Engine</Product>
     <Description>Multi Engine co-op installer</Description>
     <Company>Multi Engine</Company>

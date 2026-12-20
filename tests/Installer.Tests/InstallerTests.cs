@@ -167,17 +167,17 @@ public class InstallTests
         Assert.True(File.Exists(P(game, @"dotnet\System.Private.CoreLib.dll")));
         Assert.True(File.Exists(P(game, "doorstop_config.ini")));
         Assert.False(File.Exists(P(game, "README-INSTALL.txt")));
-        Assert.False(Directory.Exists(P(game, "TheGassal-CoOp-v0.4.0")));
+        Assert.False(Directory.Exists(P(game, "TheGassal-CoOp-v" + Gassal.ModVersion)));
         Assert.NotEqual("someone else's proxy dll", File.ReadAllText(P(game, "winhttp.dll")));
         Assert.Equal("someone else's proxy dll", File.ReadAllText(P(game, @"MultiEngine.backup\winhttp.dll")));
         Assert.Equal(InstallStatus.Installed, PackageInstaller.GetStatus(game, Gassal, out var v));
-        Assert.Equal("0.4.0", v);
+        Assert.Equal(Gassal.ModVersion, v);
 
         // Pretend an older version with an extra plugin file is installed, then update.
         string stale = P(game, @"BepInEx\plugins\MultiEngine\Old.dll");
         File.WriteAllText(stale, "old");
         string stateFile = Path.Combine(game, PackageInstaller.StateFileName);
-        File.WriteAllText(stateFile, File.ReadAllText(stateFile).Replace("version=0.4.0", "version=0.3.1") + "file=BepInEx\\plugins\\MultiEngine\\Old.dll\n");
+        File.WriteAllText(stateFile, File.ReadAllText(stateFile).Replace("version=" + Gassal.ModVersion, "version=0.3.1") + "file=BepInEx\\plugins\\MultiEngine\\Old.dll\n");
         Assert.Equal(InstallStatus.UpdateAvailable, PackageInstaller.GetStatus(game, Gassal, out _));
         using (var zip = Package()) PackageInstaller.Install(game, Gassal, zip, null);
         Assert.False(File.Exists(stale));
@@ -213,6 +213,25 @@ public class InstallTests
         PackageInstaller.Uninstall(game);
         Assert.Equal("Transport = steam", File.ReadAllText(P(game, @"BepInEx\config\dev.multiengine.core.cfg")));   // their settings stay
         Assert.False(Directory.Exists(P(game, @"BepInEx\core")));
+    }
+
+    [Fact]
+    public void StripsTheTopFolderWhenTheZipUsesBackslashes()
+    {
+        // Windows PowerShell's Compress-Archive names entries "Top\BepInEx\..."; 0.1.0 of DreadOut landed in a subfolder.
+        using var t = new TempDir();
+        string game = t.Sub("G");
+        var ms = new MemoryStream();
+        using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, true))
+        {
+            using (var w = new StreamWriter(zip.CreateEntry(@"Pkg-v1\winhttp.dll").Open())) w.Write("x");
+            using (var w = new StreamWriter(zip.CreateEntry(@"Pkg-v1\BepInEx\plugins\MultiEngine\a.dll").Open())) w.Write("x");
+        }
+        ms.Position = 0;
+        PackageInstaller.Install(game, Gassal, ms, null);
+        Assert.True(File.Exists(Path.Combine(game, "winhttp.dll")));
+        Assert.True(File.Exists(Path.Combine(game, "BepInEx", "plugins", "MultiEngine", "a.dll")));
+        Assert.False(Directory.Exists(Path.Combine(game, "Pkg-v1")));
     }
 
     [Fact]

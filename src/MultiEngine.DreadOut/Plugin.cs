@@ -10,26 +10,30 @@ namespace MultiEngine.DreadOut
 {
     /// <summary>
     /// Multi Engine co-op for DreadOut Demo (Unity 4.0, Mono, BepInEx 5 x86).
-    /// F8 host, F9 join the address in the config, F10 leave. Each player sees the others as Linda with her own animations,
-    /// and clients follow the host into the level the host is playing.
+    /// F8 host, F7 invite Steam friends, F9 join the address in the config, F10 leave. Accepting a Steam invite joins
+    /// automatically. Each player sees the others as Linda with her own animations, and clients follow the host into the
+    /// level the host is playing.
     /// </summary>
     [BepInPlugin(Guid, "Multi Engine", Version)]
     public sealed class DreadOutPlugin : BaseUnityPlugin
     {
         public const string Guid = "dev.multiengine.core";
-        public const string Version = "0.1.0";
+        public const string Version = "0.2.0";
         public const string GameId = "dreadout-demo";
         const string PlayerPrefab = "linda";
         const string SceneEvent = "do.scene";
         const string OfflineHelp = "F8 host, F9 join";
+        const uint DreadOutDemoAppId = 299130;
 
         internal static ManualLogSource L;
-        ConfigEntry<string> _name, _address;
+        ConfigEntry<string> _name, _address, _transportKind;
+        ConfigEntry<uint> _steamAppId;
         ConfigEntry<int> _port, _maxPlayers;
         ConfigEntry<bool> _showOverlay, _followHost;
 
         NetSession _session;
-        UdpTransport _transport;
+        ITransport _transport;
+        bool _steamTried, _steamOk, _hostingLobby;
         NetEntity _localAvatar;
         Linda _local;
         string _level = "";
@@ -47,13 +51,16 @@ namespace MultiEngine.DreadOut
         void Awake()
         {
             L = Logger;
-            _name = Config.Bind("Player", "Name", "", "Name shown to other players (empty = your Windows user name)");
-            _address = Config.Bind("Network", "Address", "127.0.0.1", "Host IP address that F9 joins");
+            _name = Config.Bind("Player", "Name", "", "Name shown to other players (empty = your Steam name, else your Windows user name)");
+            _transportKind = Config.Bind("Network", "Transport", "steam",
+                "steam = invite friends through Steam, no port forwarding (falls back to udp if Steam is not running); udp = direct IP only");
+            _address = Config.Bind("Network", "Address", "127.0.0.1", "What F9 joins: a host IP address (udp) or a host SteamID64 (steam)");
+            _steamAppId = Config.Bind("Steam", "AppId", DreadOutDemoAppId, "Steam app the lobby belongs to. Every player must own it (the demo is free).");
             _port = Config.Bind("Network", "Port", 27560, "UDP port (the host forwards it, or everyone uses Tailscale/ZeroTier/Radmin VPN)");
             _maxPlayers = Config.Bind("Network", "MaxPlayers", 4, "Including the host");
             _followHost = Config.Bind("Sync", "FollowHostLevel", true, "Clients load the level the host is playing");
             _showOverlay = Config.Bind("UI", "ShowOverlay", true, "Show the status box in the top-right corner");
-            L.LogInfo("Multi Engine " + Version + " for DreadOut Demo loaded. " + OfflineHelp + ", F10 leave.");
+            L.LogInfo("Multi Engine " + Version + " for DreadOut Demo loaded. F8 host, F7 invite, F9 join, F10 leave.");
             foreach (var a in Environment.GetCommandLineArgs())
             {
                 if (a == "--me-host") _autoHost = true;
@@ -87,11 +94,13 @@ namespace MultiEngine.DreadOut
         {
             try
             {
+                EnsureSteam();
+                if (_steamOk) SteamApi.Update();
                 RunAutoStart();
                 if (Input.GetKeyDown(KeyCode.F8)) StartHost();
                 if (Input.GetKeyDown(KeyCode.F9)) StartJoin();
                 if (Input.GetKeyDown(KeyCode.F10)) Leave();
-                if (Input.GetKeyDown(KeyCode.F7)) SetStatus("Steam invites are not in this build yet. Share your IP and port " + _port.Value);
+                if (Input.GetKeyDown(KeyCode.F7)) Invite();
 
                 if (Application.loadedLevelName != _level)
                 {
@@ -110,7 +119,7 @@ namespace MultiEngine.DreadOut
 
         void OnApplicationQuit()
         {
-            try { Leave(); } catch (Exception) { }
+            try { Leave(); if (_steamOk) SteamApi.Shutdown(); } catch (Exception) { }
         }
 
         // ---------- session ----------
@@ -118,13 +127,51 @@ namespace MultiEngine.DreadOut
         string PlayerName()
         {
             var n = _name.Value;
-            return n != null && n.Trim().Length > 0 ? n.Trim() : Environment.UserName;
+            if (n != null && n.Trim().Length > 0) return n.Trim();
+            if (_steamOk && !string.IsNullOrEmpty(SteamApi.LocalName)) return SteamApi.LocalName;
+            return Environment.UserName;
         }
 
-        NetSession NewSession()
+        // ---------- Steam ----------
+
+        void EnsureSteam()
         {
-            if (_session != null) _session.Leave();
-            _transport = new UdpTransport();
+            if (_steamTried || Time.realtimeSinceStartup < 2f) return;
+            _steamTried = true;
+            if (!string.Equals(_transportKind.Value, "steam", StringComparison.OrdinalIgnoreCase)) return;
+            SteamApi.Log += m => L.LogInfo(m);
+            SteamApi.JoinRequested += (hostId, lobbyId) =>
+            {
+                L.LogInfo("Joining Steam lobby " + lobbyId + " hosted by " + hostId);
+                Join(hostId.ToString(), true);
+            };
+            string err;
+            _steamOk = SteamApi.Init(_steamAppId.Value, System.IO.Path.Combine(Application.dataPath, "Plugins"), out err);
+            if (!_steamOk) { SetStatus("Steam unavailable (" + err + "), using direct IP - " + OfflineHelp); return; }
+            SetStatus("Offline - F8 host, then F7 to invite Steam friends");
+            var lobby = SteamApi.LobbyFromArgs(Environment.GetCommandLineArgs());
+            if (lobby != 0) SteamApi.JoinLobby(lobby); // Steam started us from an accepted invite
+        }
+
+        void Invite()
+        {
+            if (!_steamOk) { SetStatus("Invites need Steam. Direct IP: give friends your address and port " + _port.Value); return; }
+            if (_session == null || !_session.IsActive || !_session.IsHost || SteamApi.LobbyId == 0)
+            {
+                SetStatus("Press F8 to host first, then F7 to invite");
+                return;
+            }
+            SteamApi.OpenInviteOverlay();
+            SetStatus("Steam invite list opened (no overlay? friends can Join Game on you in Steam)");
+        }
+
+        NetSession NewSession(bool steam)
+        {
+            var old = _session;
+            _session = null;
+            if (old != null) old.Leave();
+            if (_transport != null) _transport.Dispose();
+            _transport = steam ? (ITransport)new SteamP2PTransport(() => Time.realtimeSinceStartup, _maxPlayers.Value - 1) : new UdpTransport();
             var s = new NetSession(_transport, new SessionConfig
             {
                 GameId = GameId,
@@ -134,12 +181,14 @@ namespace MultiEngine.DreadOut
             });
             s.Started += () =>
             {
-                SetStatus(s.IsHost ? "Hosting on UDP port " + _port.Value : "Joined as #" + s.LocalPlayerId);
+                SetStatus(s.IsHost ? (steam ? "Hosting via Steam - F7 to invite friends" : "Hosting on UDP port " + _port.Value)
+                                   : "Joined as #" + s.LocalPlayerId + (steam ? " (Steam)" : ""));
                 AnnounceScene();
             };
             s.Ended += reason =>
             {
-                SetStatus("Offline (" + reason + ") - " + OfflineHelp);
+                SetStatus("Offline (" + reason + ") - " + (_steamOk ? "F8 host, F7 invite, F9 join" : OfflineHelp));
+                if (steam && _session == s) SteamApi.LeaveLobby(); // a replaced session must not drop the new lobby
                 foreach (var p in _proxies.Values) p.Destroy();
                 _proxies.Clear();
                 _scenes.Clear();
@@ -164,18 +213,44 @@ namespace MultiEngine.DreadOut
 
         void StartHost()
         {
-            if (_session != null && _session.IsActive) return;
-            _session = NewSession();
-            try { _session.Host(_port.Value); }
-            catch (Exception e) { SetStatus("Host failed: " + e.Message); _session = null; }
+            if ((_session != null && _session.IsActive) || _hostingLobby) return;
+            if (!_steamOk)
+            {
+                _session = NewSession(false);
+                try { _session.Host(_port.Value); }
+                catch (Exception e) { SetStatus("Host failed: " + e.Message); _session = null; }
+                return;
+            }
+            _hostingLobby = true;
+            SetStatus("Creating Steam lobby...");
+            SteamApi.HostLobby(_maxPlayers.Value, GameId, lobbyId =>
+            {
+                _hostingLobby = false;
+                if (lobbyId == 0) { SetStatus("Steam lobby failed - F8 to retry"); return; }
+                _session = NewSession(true);
+                try { _session.Host(_port.Value); }
+                catch (Exception e) { SetStatus("Host failed: " + e.Message); _session = null; SteamApi.LeaveLobby(); }
+            });
         }
 
         void StartJoin()
         {
-            if (_session != null && _session.IsActive) return;
-            _session = NewSession();
-            SetStatus("Connecting to " + _address.Value + ":" + _port.Value + "...");
-            try { _session.Join(_address.Value.Trim(), _port.Value); }
+            Join(_address.Value.Trim(), false);
+        }
+
+        /// <summary>A 17-digit number is a SteamID64 (Steam); anything else is an IP for direct UDP.</summary>
+        void Join(string address, bool fromLobby)
+        {
+            if (_session != null && _session.IsActive)
+            {
+                if (!fromLobby) return; // an accepted invite wins over whatever we were in: NewSession leaves it
+            }
+            ulong id;
+            bool steam = _steamOk && ulong.TryParse(address, out id) && id > 76561197960265728UL;
+            if (!steam && !fromLobby && _steamOk) SteamApi.LeaveLobby();
+            _session = NewSession(steam);
+            SetStatus(steam ? "Connecting through Steam..." : "Connecting to " + address + ":" + _port.Value + "...");
+            try { _session.Join(address, _port.Value); }
             catch (Exception e) { SetStatus("Join failed: " + e.Message); _session = null; }
         }
 
@@ -183,6 +258,8 @@ namespace MultiEngine.DreadOut
         {
             if (_session != null) _session.Leave();
             _session = null;
+            if (_steamOk) SteamApi.LeaveLobby();
+            _hostingLobby = false;
         }
 
         void SetStatus(string s)

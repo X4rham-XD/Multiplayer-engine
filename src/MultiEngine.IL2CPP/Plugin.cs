@@ -22,7 +22,7 @@ namespace MultiEngine.IL2CPP
     public sealed class MultiEngineIl2CppPlugin : BasePlugin
     {
         public const string Guid = "dev.multiengine.core";
-        public const string Version = "0.4.0";
+        public const string Version = "0.4.1";
 
         internal static ManualLogSource L;
         internal static ConfigEntry<string> Name, Address, TransportKind;

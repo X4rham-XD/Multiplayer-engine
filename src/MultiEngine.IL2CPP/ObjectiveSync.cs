@@ -30,30 +30,40 @@ namespace MultiEngine.IL2CPP
         public static void Install(Harmony h)
         {
             if (_patched) return;
-            try
+            var t = typeof(ObjectiveManager);
+            var sig = new[] { typeof(string), typeof(Il2CppStringArray) };
+            int ok = 0;
+            // one hook failing (a game update renaming a method) must not switch the other three off
+            foreach (var (method, post) in new[]
             {
-                var t = typeof(ObjectiveManager);
-                var sig = new[] { typeof(string), typeof(Il2CppStringArray) };
-                h.Patch(AccessTools.Method(t, nameof(ObjectiveManager.AddObjective), sig), postfix: new HarmonyMethod(typeof(ObjectiveSync), nameof(AddPost)));
-                h.Patch(AccessTools.Method(t, nameof(ObjectiveManager.AddSubObjective), sig), postfix: new HarmonyMethod(typeof(ObjectiveSync), nameof(AddSubPost)));
-                h.Patch(AccessTools.Method(t, nameof(ObjectiveManager.CompleteObjective), sig), postfix: new HarmonyMethod(typeof(ObjectiveSync), nameof(CompletePost)));
-                h.Patch(AccessTools.Method(t, nameof(ObjectiveManager.DiscardObjective), sig), postfix: new HarmonyMethod(typeof(ObjectiveSync), nameof(DiscardPost)));
-                _patched = true;
-                MultiEngineIl2CppPlugin.L.LogInfo("Objective sync on");
-            }
-            catch (Exception e)
+                (nameof(ObjectiveManager.AddObjective), nameof(AddPost)),
+                (nameof(ObjectiveManager.AddSubObjective), nameof(AddSubPost)),
+                (nameof(ObjectiveManager.CompleteObjective), nameof(CompletePost)),
+                (nameof(ObjectiveManager.DiscardObjective), nameof(DiscardPost)),
+            })
             {
-                MultiEngineIl2CppPlugin.L.LogWarning("Objective sync off (could not hook ObjectiveManager): " + e.Message);
+                try
+                {
+                    h.Patch(AccessTools.Method(t, method, sig), postfix: new HarmonyMethod(typeof(ObjectiveSync), post));
+                    ok++;
+                }
+                catch (Exception e)
+                {
+                    MultiEngineIl2CppPlugin.L.LogWarning($"Objective sync: could not hook {method}: {e.Message}");
+                }
             }
+            _patched = ok > 0;
+            MultiEngineIl2CppPlugin.L.LogInfo(ok == 4 ? "Objective sync on" : $"Objective sync partly on ({ok}/4 hooks)");
         }
 
         public static void Attach(NetSession s) { _session = s; }
         public static void OnSceneChanged() { History.Clear(); Seen.Clear(); }
 
-        static void AddPost(string objectiveKey, Il2CppStringArray subObjectives) => Send(OpAdd, objectiveKey, subObjectives);
-        static void AddSubPost(string objectiveKey, Il2CppStringArray subObjectives) => Send(OpAddSub, objectiveKey, subObjectives);
-        static void CompletePost(string objectiveKey, Il2CppStringArray subObjectives) => Send(OpComplete, objectiveKey, subObjectives);
-        static void DiscardPost(string objectiveKey, Il2CppStringArray subObjectives) => Send(OpDiscard, objectiveKey, subObjectives);
+        // __0/__1 bind by position: the game names these parameters differently per method (key, objectiveKey, ...)
+        static void AddPost(string __0, Il2CppStringArray __1) => Send(OpAdd, __0, __1);
+        static void AddSubPost(string __0, Il2CppStringArray __1) => Send(OpAddSub, __0, __1);
+        static void CompletePost(string __0, Il2CppStringArray __1) => Send(OpComplete, __0, __1);
+        static void DiscardPost(string __0, Il2CppStringArray __1) => Send(OpDiscard, __0, __1);
 
         static void Send(byte op, string key, Il2CppStringArray subs)
         {

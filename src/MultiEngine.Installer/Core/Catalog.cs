@@ -58,7 +58,7 @@ namespace MultiEngine.Installer.Core
                 Name = "The Gassal Demo",
                 SteamAppId = 3789030,
                 ExeName = "The Gassal.exe",
-                ModVersion = "0.4.0",
+                ModVersion = "0.4.1",
                 PackageResource = "packages/the-gassal-demo.zip",
                 Loader = "BepInEx 6 (IL2CPP)",
                 Controls = "F8 host  ·  F7 invite  ·  F9 join  ·  F10 leave",
@@ -70,11 +70,11 @@ namespace MultiEngine.Installer.Core
                 Name = "DreadOut Demo",
                 SteamAppId = 299130,
                 ExeName = "DreadOutDemo.exe",
-                ModVersion = "0.1.0",
+                ModVersion = "0.2.0",
                 PackageResource = "packages/dreadout-demo.zip",
                 Loader = "BepInEx 5 (32-bit Mono)",
-                Controls = "F8 host  ·  F9 join (IP)  ·  F10 leave",
-                FirstLaunchNote = "Joining is by IP for now: the host forwards UDP port 27560, or both players use a VPN such as Tailscale or Radmin VPN.",
+                Controls = "F8 host  ·  F7 invite  ·  F9 join  ·  F10 leave",
+                FirstLaunchNote = "Start the game from Steam so the invite overlay works. The host presses F8, then F7 to invite friends; accepting the invite joins.",
             },
         };
 

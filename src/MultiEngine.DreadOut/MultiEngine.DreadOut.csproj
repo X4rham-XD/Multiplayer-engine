@@ -9,7 +9,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>MultiEngine.DreadOut</AssemblyName>
     <RootNamespace>MultiEngine.DreadOut</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <BepInExCore Condition="'$(BepInExCore)' == ''">$(MSBuildThisFileDirectory)../../lib/BepInEx/core</BepInExCore>
     <Unity4Refs Condition="'$(Unity4Refs)' == ''">$(MSBuildThisFileDirectory)../../lib/unity4</Unity4Refs>
   </PropertyGroup>

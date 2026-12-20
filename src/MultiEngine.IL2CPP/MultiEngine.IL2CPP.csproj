@@ -8,7 +8,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>MultiEngine.IL2CPP</AssemblyName>
     <RootNamespace>MultiEngine.IL2CPP</RootNamespace>
-    <Version>0.4.0</Version>
+    <Version>0.4.1</Version>
     <Il2CppRefs Condition="'$(Il2CppRefs)' == ''">$(MSBuildThisFileDirectory)../../lib/il2cpp/TheGassal</Il2CppRefs>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>
