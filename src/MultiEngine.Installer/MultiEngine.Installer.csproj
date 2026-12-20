@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <!-- Windows Forms app (plain references instead of UseWindowsForms so it also builds on Linux) on .NET Framework 4.8 (built into Windows 10/11, so nothing else to install).
        Builds on Windows or Linux: dotnet build -c Release -->
   <PropertyGroup>
@@ -9,7 +9,7 @@
     <RootNamespace>MultiEngine.Installer</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Product>Multi Engine</Product>
     <Description>Multi Engine co-op installer</Description>
     <Company>Multi Engine</Company>
@@ -28,11 +28,13 @@
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="System.Net" />
+    <Reference Include="System.Runtime.Serialization" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="$(PackagesDir)\the-gassal-demo.zip" LogicalName="packages/the-gassal-demo.zip" />
+    <EmbeddedResource Include="$(PackagesDir)\dreadout-demo.zip" LogicalName="packages/dreadout-demo.zip" />
     <EmbeddedResource Include="logo.png" LogicalName="logo.png" />
   </ItemGroup>
 </Project>

@@ -6,3 +6,4 @@ __pycache__/
 adapters/_Test*/
 tools/tests/fixtures/FakeHorrorGame/out/
 dist/
+src/MultiEngine.Installer/packages/*.zip

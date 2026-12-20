@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
@@ -18,14 +19,38 @@ namespace MultiEngine.Installer.Core
         public string Loader { get; set; }
         public string Controls { get; set; }
         public string FirstLaunchNote { get; set; }
+        /// <summary>Set when the package comes from a GitHub release instead of the copy built into this app.</summary>
+        public string PackageUrl { get; set; }
+        /// <summary>SHA-256 of the downloaded package (hex), checked before installing.</summary>
+        public string PackageSha256 { get; set; }
 
         public string ProcessName => Path.GetFileNameWithoutExtension(ExeName);
     }
 
     public static class Catalog
     {
+        /// <summary>The games this app knows: the built-in list, plus newer or extra entries from the latest release's catalog.json.</summary>
+        public static SupportedGame[] Games => _games ?? BuiltIn; // BuiltIn is declared below, so no initializer here
+        static SupportedGame[] _games;
+
+        /// <summary>Takes a release catalog: an entry with a newer mod version replaces ours, an unknown game is added.</summary>
+        public static int ApplyRemote(IEnumerable<SupportedGame> remote)
+        {
+            var list = BuiltIn.ToList();
+            int changed = 0;
+            foreach (var r in remote)
+            {
+                if (string.IsNullOrEmpty(r?.Id) || string.IsNullOrEmpty(r.ExeName) || string.IsNullOrEmpty(r.PackageUrl)) continue;
+                int i = list.FindIndex(g => g.Id == r.Id);
+                if (i < 0) { list.Add(r); changed++; }
+                else if (PackageInstaller.CompareVersions(r.ModVersion, list[i].ModVersion) > 0) { list[i] = r; changed++; }
+            }
+            _games = list.ToArray();
+            return changed;
+        }
+
         // Only games that were checked for anti-cheat and actually tested in co-op go here.
-        public static readonly SupportedGame[] Games =
+        public static readonly SupportedGame[] BuiltIn =
         {
             new SupportedGame
             {
@@ -38,6 +63,18 @@ namespace MultiEngine.Installer.Core
                 Loader = "BepInEx 6 (IL2CPP)",
                 Controls = "F8 host  ·  F7 invite  ·  F9 join  ·  F10 leave",
                 FirstLaunchNote = "The first launch after installing takes a few minutes while BepInEx prepares the game. That only happens once.",
+            },
+            new SupportedGame
+            {
+                Id = "dreadout-demo",
+                Name = "DreadOut Demo",
+                SteamAppId = 299130,
+                ExeName = "DreadOutDemo.exe",
+                ModVersion = "0.1.0",
+                PackageResource = "packages/dreadout-demo.zip",
+                Loader = "BepInEx 5 (32-bit Mono)",
+                Controls = "F8 host  ·  F9 join (IP)  ·  F10 leave",
+                FirstLaunchNote = "Joining is by IP for now: the host forwards UDP port 27560, or both players use a VPN such as Tailscale or Radmin VPN.",
             },
         };
 

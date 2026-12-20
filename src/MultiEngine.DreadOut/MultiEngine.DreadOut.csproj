@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- BepInEx 5 build for DreadOut Demo: Unity 4.0 Mono, 32-bit, .NET 2.0/3.5 runtime, so everything targets net35.
+       Compile-only references (never shipped):
+         lib/BepInEx/core  - BepInEx.dll and 0Harmony.dll from BepInEx 5.4.23 (scripts/fetch-bepinex-refs.sh)
+         lib/unity4        - UnityEngine.dll copied from your own DreadOutDemo_Data/Managed -->
+  <PropertyGroup>
+    <TargetFramework>net35</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>MultiEngine.DreadOut</AssemblyName>
+    <RootNamespace>MultiEngine.DreadOut</RootNamespace>
+    <Version>0.1.0</Version>
+    <BepInExCore Condition="'$(BepInExCore)' == ''">$(MSBuildThisFileDirectory)../../lib/BepInEx/core</BepInExCore>
+    <Unity4Refs Condition="'$(Unity4Refs)' == ''">$(MSBuildThisFileDirectory)../../lib/unity4</Unity4Refs>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../MultiEngine.Core/MultiEngine.Core.csproj" />
+    <Reference Include="BepInEx"><HintPath>$(BepInExCore)/BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(Unity4Refs)/UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

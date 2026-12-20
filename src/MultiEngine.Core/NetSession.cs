@@ -82,8 +82,14 @@ namespace MultiEngine.Core
         public bool IsHost { get; private set; }
         public bool IsActive { get; private set; }
         public byte LocalPlayerId { get; private set; }
+#if NET35
+        // .NET 3.5 (Unity 4-era Mono) has no IReadOnlyDictionary; callers only read these.
+        public Dictionary<byte, PlayerInfo> Players => _players;
+        public Dictionary<uint, NetEntity> Entities => _entities;
+#else
         public IReadOnlyDictionary<byte, PlayerInfo> Players => _players;
         public IReadOnlyDictionary<uint, NetEntity> Entities => _entities;
+#endif
         public double Time => _clock.Elapsed.TotalSeconds;
         public SessionConfig Config => _cfg;
 
@@ -307,7 +313,7 @@ namespace MultiEngine.Core
             {
                 case Msg.Spawn:
                 {
-                    var (e, st) = ReadSpawn(r);
+                    var e = ReadSpawn(r, out var st);
                     if (e.OwnerId != sender || (e.NetId >> 24) != sender) { Kick(conn, "spawned an entity it does not own"); return; }
                     if (_entities.ContainsKey(e.NetId)) return;
                     _entities[e.NetId] = e;
@@ -457,7 +463,7 @@ namespace MultiEngine.Core
                 case Msg.Spawn:
                 {
                     if (!IsActive) return;
-                    var (e, st) = ReadSpawn(r);
+                    var e = ReadSpawn(r, out var st);
                     if (_entities.ContainsKey(e.NetId)) return;
                     _entities[e.NetId] = e;
                     e.Buffer.Seed(st);
@@ -595,11 +601,11 @@ namespace MultiEngine.Core
             st.Write(w);
         }
 
-        static (NetEntity, EntityState) ReadSpawn(NetReader r)
+        static NetEntity ReadSpawn(NetReader r, out EntityState st)
         {
             var e = new NetEntity { NetId = r.ReadVarUInt(), OwnerId = r.ReadByte(), PrefabKey = r.ReadString(), IsLocal = false };
-            var st = EntityState.Read(r);
-            return (e, st);
+            st = EntityState.Read(r);
+            return e;
         }
 
         static void WriteEvent(NetWriter w, in GameEvent ev)
