@@ -19,10 +19,35 @@ namespace MultiEngine.Installer
                 return 0;
             }
 
+            // MultiEngine.exe --write-catalog <outDir> <packagesDir> : release assets for the built-in games
+            // (<id>-<version>.zip each, plus catalog.json with their checksums). Used by scripts/release.ps1.
+            if (args.Length >= 3 && args[0] == "--write-catalog")
+            {
+                WriteCatalog(args[1], args[2]);
+                return 0;
+            }
+
+            Updater.CleanupOld(Application.ExecutablePath);
+
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new MainForm());
             return 0;
+        }
+
+        private static void WriteCatalog(string outDir, string packagesDir)
+        {
+            Directory.CreateDirectory(outDir);
+            var file = new Updater.CatalogFile();
+            foreach (var g in Catalog.BuiltIn)
+            {
+                string src = Path.Combine(packagesDir, Path.GetFileName(g.PackageResource));
+                string asset = g.Id + "-" + g.ModVersion + ".zip";
+                string dst = Path.Combine(outDir, asset);
+                File.Copy(src, dst, true);
+                file.Games.Add(Updater.CatalogEntry.From(g, asset, Updater.Sha256Of(dst)));
+            }
+            File.WriteAllText(Path.Combine(outDir, Updater.CatalogAsset), Updater.ToJson(file), new UTF8Encoding(false));
         }
 
         internal static string ScanReport()
@@ -30,6 +55,14 @@ namespace MultiEngine.Installer
             var options = DetectorOptions.Defaults(Settings.LoadFolders());
             var sb = new StringBuilder();
             sb.AppendLine("Multi Engine installer " + Application.ProductVersion);
+            try
+            {
+                var rel = Updater.CheckLatest();
+                sb.AppendLine($"Latest release {rel.Tag}: installer {rel.AppVersion ?? "-"}, packages: " +
+                              (rel.Games.Count == 0 ? "-" : string.Join(", ", rel.Games.Select(g => g.Id + " " + g.ModVersion))));
+                Catalog.ApplyRemote(rel.Games);
+            }
+            catch (Exception e) { sb.AppendLine("Latest release: check failed (" + e.Message + ")"); }
             sb.AppendLine("Steam roots checked: " + string.Join("; ", options.SteamRoots.Where(Directory.Exists)));
             foreach (var g in Detector.Detect(options))
             {

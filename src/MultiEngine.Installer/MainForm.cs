@@ -85,7 +85,7 @@ namespace MultiEngine.Installer
             _refresh = Theme.MakeButton("⟳  Rescan", primary: false);
             _refresh.Size = new Size(S(110), S(36));
             _refresh.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            _refresh.Click += async (s, e) => await ScanAsync();
+            _refresh.Click += async (s, e) => { await ScanAsync(); await CheckUpdatesAsync(); };
 
             var add = Theme.MakeButton("+  Add game folder", primary: false);
             add.Size = new Size(S(170), S(36));
@@ -155,9 +155,96 @@ namespace MultiEngine.Installer
             Controls.Add(_empty);
             Controls.Add(footer);
             Controls.Add(bar);
+            Controls.Add(BuildUpdateBar());
             Controls.Add(header);
 
-            Shown += async (s, e) => await ScanAsync();
+            Shown += async (s, e) =>
+            {
+                await ScanAsync();
+                await CheckUpdatesAsync();
+            };
+        }
+
+        // ---------- updates from GitHub releases ----------
+
+        private Panel _updateBar;
+        private Label _updateText;
+        private Button _updateButton;
+        private ReleaseInfo _release;
+        private bool _checking;
+
+        private static string AppVersion
+        {
+            get
+            {
+                var v = typeof(MainForm).Assembly.GetName().Version;
+                return $"{v.Major}.{v.Minor}.{Math.Max(v.Build, 0)}";
+            }
+        }
+
+        private Panel BuildUpdateBar()
+        {
+            _updateBar = new Panel { Dock = DockStyle.Top, Height = S(46), BackColor = Theme.Card, Visible = false };
+            _updateText = new Label { AutoSize = true, ForeColor = Theme.Text, Font = Theme.Semibold(9.5f), Location = new Point(S(26), S(14)) };
+            _updateButton = Theme.MakeButton("Update now", primary: true);
+            _updateButton.Size = new Size(S(130), S(32));
+            _updateButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            _updateButton.Click += async (s, e) => await SelfUpdateAsync();
+            _updateBar.Controls.AddRange(new Control[] { _updateText, _updateButton });
+            _updateBar.Resize += (s, e) => _updateButton.Location = new Point(_updateBar.Width - S(24) - _updateButton.Width, S(7));
+            return _updateBar;
+        }
+
+        /// <summary>
+        /// Reads the latest GitHub release: a newer co-op package for any game turns its card into "Update available",
+        /// and a newer installer shows the update bar. Offline or rate-limited: quietly keeps what is built in.
+        /// </summary>
+        private async Task CheckUpdatesAsync()
+        {
+            if (_checking) return;
+            _checking = true;
+            try
+            {
+                ReleaseInfo rel;
+                try { rel = await Task.Run(() => Updater.CheckLatest()); }
+                catch (Exception) { return; }
+                _release = rel;
+                if (Catalog.ApplyRemote(rel.Games) > 0) await ScanAsync();
+                if (Updater.IsNewer(rel.AppVersion, AppVersion))
+                {
+                    _updateText.Text = $"Multi Engine {rel.AppVersion} is available (you have {AppVersion}).";
+                    _updateButton.Enabled = true;
+                    _updateButton.Text = "Update now";
+                    _updateBar.Visible = true;
+                }
+            }
+            finally { _checking = false; }
+        }
+
+        private async Task SelfUpdateAsync()
+        {
+            if (_release?.AppUrl == null || _busy) return;
+            _busy = true;
+            _updateButton.Enabled = false;
+            var progress = new Progress<int>(p => _updateButton.Text = $"Downloading {p}%");
+            try
+            {
+                string exe = Application.ExecutablePath;
+                bool ok = await Task.Run(() => Updater.SelfUpdate(_release.AppUrl, exe, progress));
+                if (ok) { Close(); return; }
+                Warn("Multi Engine can't replace itself in this folder. The download page will open: save the new version over the old one.");
+                Process.Start(new ProcessStartInfo(_release.Url) { UseShellExecute = true });
+            }
+            catch (Exception e)
+            {
+                Warn("Update failed: " + e.Message);
+            }
+            finally
+            {
+                _busy = false;
+                _updateButton.Enabled = true;
+                _updateButton.Text = "Update now";
+            }
         }
 
         private async Task ScanAsync()
@@ -275,6 +362,14 @@ namespace MultiEngine.Installer
                 var progress = new Progress<int>(card.SetProgress);
                 await Task.Run(() =>
                 {
+                    if (pkg.PackageUrl != null)
+                    {
+                        // a newer package from the latest GitHub release
+                        string file = Updater.FetchPackage(pkg, progress);
+                        using (var zip = File.OpenRead(file))
+                            PackageInstaller.Install(game.InstallDir, pkg, zip, progress);
+                        return;
+                    }
                     using (var zip = typeof(MainForm).Assembly.GetManifestResourceStream(pkg.PackageResource))
                     {
                         if (zip == null) throw new FileNotFoundException("The co-op package is missing from this app. Download the installer again.");

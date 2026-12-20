@@ -5,6 +5,8 @@ using System.Linq;
 using MultiEngine.Installer.Core;
 using Xunit;
 
+[assembly: CollectionBehavior(DisableTestParallelization = true)] // Catalog is shared state
+
 public sealed class TempDir : IDisposable
 {
     public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "me-" + Guid.NewGuid().ToString("N"));
@@ -239,5 +241,68 @@ public class InstallTests
         Directory.CreateDirectory(P(game, @"BepInEx\core"));
         File.WriteAllText(P(game, @"BepInEx\core\BepInEx.dll"), "");
         Assert.Equal("BepInEx 5", PackageInstaller.ForeignLoader(game));
+    }
+}
+
+public class UpdaterTests
+{
+    const string Release = @"{""tag_name"":""v1.3.0"",""html_url"":""https://github.com/x/y/releases/tag/v1.3.0"",""assets"":[
+        {""name"":""MultiEngine-Installer-v1.3.0.exe"",""browser_download_url"":""https://example.test/app.exe""},
+        {""name"":""catalog.json"",""browser_download_url"":""https://example.test/catalog.json""},
+        {""name"":""the-gassal-demo-9.0.0.zip"",""browser_download_url"":""https://example.test/g.zip""},
+        {""name"":""new-game-0.1.0.zip"",""browser_download_url"":""https://example.test/n.zip""}]}";
+
+    static string CatalogJson()
+    {
+        var file = new Updater.CatalogFile();
+        var gassal = Catalog.BuiltIn.Single(g => g.Id == "the-gassal-demo");
+        var newer = Updater.CatalogEntry.From(gassal, "the-gassal-demo-9.0.0.zip", "abc");
+        newer.ModVersion = "9.0.0";
+        file.Games.Add(newer);
+        file.Games.Add(new Updater.CatalogEntry { Id = "new-game", Name = "New Game", ExeName = "New.exe", ModVersion = "0.1.0", Package = "new-game-0.1.0.zip" });
+        file.Games.Add(new Updater.CatalogEntry { Id = "no-zip", Name = "Missing", ExeName = "M.exe", ModVersion = "1.0.0", Package = "missing.zip" });
+        return Updater.ToJson(file);
+    }
+
+    [Fact]
+    public void ReadsAppVersionAndCatalogFromRelease()
+    {
+        var rel = Updater.ParseRelease(Release, url => url.EndsWith("catalog.json") ? CatalogJson() : throw new Exception(url));
+        Assert.Equal("1.3.0", rel.AppVersion);
+        Assert.Equal("https://example.test/app.exe", rel.AppUrl);
+        Assert.Equal(2, rel.Games.Count); // the entry whose zip isn't in the release is dropped
+        var g = rel.Games.Single(x => x.Id == "the-gassal-demo");
+        Assert.Equal("https://example.test/g.zip", g.PackageUrl);
+        Assert.Equal("abc", g.PackageSha256);
+        Assert.True(Updater.IsNewer(rel.AppVersion, "1.2.0"));
+        Assert.False(Updater.IsNewer("1.2.0", "1.2.0"));
+        Assert.False(Updater.IsNewer(null, "1.2.0"));
+    }
+
+    [Fact]
+    public void RemoteCatalogUpgradesAndAddsGames()
+    {
+        var rel = Updater.ParseRelease(Release, _ => CatalogJson());
+        try
+        {
+            Assert.Equal(2, Catalog.ApplyRemote(rel.Games));
+            Assert.Equal("9.0.0", Catalog.Games.Single(g => g.Id == "the-gassal-demo").ModVersion);
+            Assert.Contains(Catalog.Games, g => g.Id == "new-game");
+            Assert.Contains(Catalog.Games, g => g.Id == "dreadout-demo");
+            // an older remote entry never replaces the built-in one
+            var old = Catalog.BuiltIn.Single(g => g.Id == "dreadout-demo");
+            Catalog.ApplyRemote(new[] { new SupportedGame { Id = old.Id, ExeName = old.ExeName, ModVersion = "0.0.1", PackageUrl = "https://example.test/o.zip" } });
+            Assert.Null(Catalog.Games.Single(g => g.Id == "dreadout-demo").PackageUrl);
+        }
+        finally { Catalog.ApplyRemote(new SupportedGame[0]); }
+    }
+
+    [Fact]
+    public void DownloadedPackageMustMatchChecksum()
+    {
+        using var t = new TempDir();
+        string f = Path.Combine(t.Path, "a.zip");
+        File.WriteAllText(f, "hello");
+        Assert.Equal("2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824", Updater.Sha256Of(f));
     }
 }
