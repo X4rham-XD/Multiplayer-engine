@@ -39,10 +39,8 @@ if (-not $Publish) { Write-Host "Ready. Run again with -Publish to push the pack
 $remote = "https://github.com/$repo.git"
 $wt = "$root\dist\packages-branch"
 if (Test-Path $wt) { Remove-Item $wt -Recurse -Force }
-git clone --quiet --depth 1 --branch packages $remote $wt 2>$null
-if ($LASTEXITCODE -ne 0) {
-    git init --quiet $wt; git -C $wt checkout --quiet -b packages; git -C $wt remote add origin $remote
-}
+if (git ls-remote --heads $remote packages) { git clone --quiet --depth 1 --branch packages $remote $wt }
+else { git init --quiet $wt; git -C $wt checkout --quiet -b packages; git -C $wt remote add origin $remote }
 Get-ChildItem $wt -Filter *.zip | Remove-Item
 Copy-Item "$zips\*.zip" $wt
 Set-Content "$wt\README.md" "Co-op packages for the Multi Engine app. The app downloads these itself (see catalog.json in the latest release); you don't need to."
