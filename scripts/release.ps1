@@ -31,6 +31,7 @@ Get-ChildItem $out | Format-Table Name, Length | Out-Host
 
 if (-not $Publish) { Write-Host "Ready in $out. Run again with -Publish to create release v$ver on $repo."; return }
 if (-not $Notes) { $Notes = "Multi Engine $ver. Open Multi Engine and it updates itself and your co-op packages." }
-gh release create "v$ver" (Get-ChildItem $out).FullName --repo $repo --title "Multi Engine $ver" --notes $Notes --latest
+$commit = (git -C $root rev-parse HEAD).Trim()
+gh release create "v$ver" (Get-ChildItem $out).FullName --repo $repo --target $commit --title "Multi Engine $ver" --notes $Notes --latest
 if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
 Write-Host "Published v$ver"
