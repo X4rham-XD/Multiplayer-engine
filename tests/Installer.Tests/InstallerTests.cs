@@ -260,6 +260,8 @@ public class UpdaterTests
         newer.ModVersion = "9.0.0";
         file.Games.Add(newer);
         file.Games.Add(new Updater.CatalogEntry { Id = "new-game", Name = "New Game", ExeName = "New.exe", ModVersion = "0.1.0", Package = "new-game-0.1.0.zip" });
+        file.Games.Add(new Updater.CatalogEntry { Id = "on-branch", Name = "Linked", ExeName = "L.exe", ModVersion = "1.0.0", Package = Updater.PackageLink("on-branch-1.0.0.zip") });
+        file.Games.Add(new Updater.CatalogEntry { Id = "elsewhere", Name = "Other host", ExeName = "O.exe", ModVersion = "1.0.0", Package = "https://example.test/o.zip" });
         file.Games.Add(new Updater.CatalogEntry { Id = "no-zip", Name = "Missing", ExeName = "M.exe", ModVersion = "1.0.0", Package = "missing.zip" });
         return Updater.ToJson(file);
     }
@@ -270,7 +272,9 @@ public class UpdaterTests
         var rel = Updater.ParseRelease(Release, url => url.EndsWith("catalog.json") ? CatalogJson() : throw new Exception(url));
         Assert.Equal("1.3.0", rel.AppVersion);
         Assert.Equal("https://example.test/app.exe", rel.AppUrl);
-        Assert.Equal(2, rel.Games.Count); // the entry whose zip isn't in the release is dropped
+        Assert.Equal(3, rel.Games.Count); // dropped: a zip missing from the release, and a link outside GitHub
+        Assert.Equal("https://raw.githubusercontent.com/X4rham-XD/Multiplayer-engine/packages/on-branch-1.0.0.zip", rel.Games.Single(x => x.Id == "on-branch").PackageUrl);
+        Assert.DoesNotContain(rel.Games, x => x.Id == "elsewhere");
         var g = rel.Games.Single(x => x.Id == "the-gassal-demo");
         Assert.Equal("https://example.test/g.zip", g.PackageUrl);
         Assert.Equal("abc", g.PackageSha256);
@@ -285,7 +289,7 @@ public class UpdaterTests
         var rel = Updater.ParseRelease(Release, _ => CatalogJson());
         try
         {
-            Assert.Equal(2, Catalog.ApplyRemote(rel.Games));
+            Assert.Equal(3, Catalog.ApplyRemote(rel.Games));
             Assert.Equal("9.0.0", Catalog.Games.Single(g => g.Id == "the-gassal-demo").ModVersion);
             Assert.Contains(Catalog.Games, g => g.Id == "new-game");
             Assert.Contains(Catalog.Games, g => g.Id == "dreadout-demo");

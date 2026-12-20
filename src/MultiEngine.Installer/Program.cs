@@ -19,8 +19,8 @@ namespace MultiEngine.Installer
                 return 0;
             }
 
-            // MultiEngine.exe --write-catalog <outDir> <packagesDir> : release assets for the built-in games
-            // (<id>-<version>.zip each, plus catalog.json with their checksums). Used by scripts/release.ps1.
+            // MultiEngine.exe --write-catalog <outDir> <packagesDir> : the built-in games' packages
+            // (<id>-<version>.zip, pushed to the packages branch) and catalog.json linking them. Used by scripts/release.ps1.
             if (args.Length >= 3 && args[0] == "--write-catalog")
             {
                 WriteCatalog(args[1], args[2]);
@@ -45,7 +45,7 @@ namespace MultiEngine.Installer
                 string asset = g.Id + "-" + g.ModVersion + ".zip";
                 string dst = Path.Combine(outDir, asset);
                 File.Copy(src, dst, true);
-                file.Games.Add(Updater.CatalogEntry.From(g, asset, Updater.Sha256Of(dst)));
+                file.Games.Add(Updater.CatalogEntry.From(g, Updater.PackageLink(asset), Updater.Sha256Of(dst)));
             }
             File.WriteAllText(Path.Combine(outDir, Updater.CatalogAsset), Updater.ToJson(file), new UTF8Encoding(false));
         }

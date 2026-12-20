@@ -140,12 +140,25 @@ namespace MultiEngine.Installer.Core
                 var file = ParseJson<CatalogFile>(fetch(cat.Url));
                 foreach (var e in file.Games ?? new List<CatalogEntry>())
                 {
+                    // Packages live on the repo's "packages" branch (a full https link), so Releases only shows the app.
+                    // A bare file name still means an asset of this release.
+                    if (IsGitHubLink(e.Package)) { info.Games.Add(e.ToGame(e.Package)); continue; }
                     var pkg = assets.FirstOrDefault(a => string.Equals(a.Name, e.Package, StringComparison.OrdinalIgnoreCase));
                     if (pkg != null) info.Games.Add(e.ToGame(pkg.Url));
                 }
             }
             return info;
         }
+
+        /// <summary>Only GitHub-hosted downloads are followed, so a bad catalog can't send the app elsewhere.</summary>
+        static bool IsGitHubLink(string s)
+        {
+            if (s == null || !Uri.TryCreate(s, UriKind.Absolute, out var u) || u.Scheme != Uri.UriSchemeHttps) return false;
+            return u.Host == "raw.githubusercontent.com" || u.Host == "github.com" || u.Host == "media.githubusercontent.com";
+        }
+
+        public const string PackagesBranch = "packages";
+        public static string PackageLink(string file) => $"https://raw.githubusercontent.com/{Repo}/{PackagesBranch}/{file}";
 
         /// <summary>For tests: the same parsing on a release JSON and a catalog fetcher.</summary>
         public static ReleaseInfo ParseRelease(string releaseJson, Func<string, string> fetch) => ReadRelease(ParseJson<GhRelease>(releaseJson), fetch);
