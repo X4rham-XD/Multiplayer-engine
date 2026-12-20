@@ -39,6 +39,18 @@ namespace MultiEngine.Installer.Core
                 Controls = "F8 host  ·  F7 invite  ·  F9 join  ·  F10 leave",
                 FirstLaunchNote = "The first launch after installing takes a few minutes while BepInEx prepares the game. That only happens once.",
             },
+            new SupportedGame
+            {
+                Id = "dreadout-demo",
+                Name = "DreadOut Demo",
+                SteamAppId = 299130,
+                ExeName = "DreadOutDemo.exe",
+                ModVersion = "0.1.0",
+                PackageResource = "packages/dreadout-demo.zip",
+                Loader = "BepInEx 5 (32-bit Mono)",
+                Controls = "F8 host  ·  F9 join (IP)  ·  F10 leave",
+                FirstLaunchNote = "Joining is by IP for now: the host forwards UDP port 27560, or both players use a VPN such as Tailscale or Radmin VPN.",
+            },
         };
 
         public static SupportedGame Match(string installDir, uint steamAppId, string displayName)

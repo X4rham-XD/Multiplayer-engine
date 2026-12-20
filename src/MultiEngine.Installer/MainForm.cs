@@ -261,6 +261,8 @@ namespace MultiEngine.Installer
             }
 
             string foreign = PackageInstaller.ForeignLoader(game.InstallDir);
+            // A package that itself ships BepInEx 5 (old Mono games) shares that loader: no clash to warn about.
+            if (foreign != null && pkg.Loader.StartsWith(foreign, StringComparison.OrdinalIgnoreCase)) foreign = null;
             if (foreign != null && MessageBox.Show(this,
                     $"This game already has {foreign} installed. Multi Engine needs {pkg.Loader}, and the two can't run together.\n\nInstall anyway? Mods made for {foreign} will stop loading.",
                     "Multi Engine", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
