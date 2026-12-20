@@ -26,6 +26,22 @@ namespace MultiEngine.Installer
 
         private int S(int px) => (int)Math.Round(px * _scale);
 
+        private static Image LoadLogo()
+        {
+            try
+            {
+                using (var s = typeof(MainForm).Assembly.GetManifestResourceStream("logo.png"))
+                {
+                    if (s == null) return null;
+                    var ms = new MemoryStream();
+                    s.CopyTo(ms);
+                    ms.Position = 0;
+                    return Image.FromStream(ms);
+                }
+            }
+            catch (Exception) { return null; }
+        }
+
         public MainForm()
         {
             using (var g = CreateGraphics()) _scale = g.DpiX / 96f;
@@ -41,13 +57,21 @@ namespace MultiEngine.Installer
 
             // Header
             var header = new Panel { Dock = DockStyle.Top, Height = S(84), BackColor = Theme.Header };
+            var logo = new PictureBox
+            {
+                Size = new Size(S(56), S(56)),
+                Location = new Point(S(22), S(14)),
+                SizeMode = PictureBoxSizeMode.Zoom,
+                BackColor = Color.Transparent,
+                Image = LoadLogo(),
+            };
             var title = new Label
             {
                 Text = "MULTI ENGINE",
                 Font = new Font("Segoe UI Black", 18f),
                 ForeColor = Theme.Text,
                 AutoSize = true,
-                Location = new Point(S(24), S(12)),
+                Location = new Point(S(90), S(12)),
             };
             var subtitle = new Label
             {
@@ -55,7 +79,7 @@ namespace MultiEngine.Installer
                 Font = Theme.Font(9.5f),
                 ForeColor = Theme.Muted,
                 AutoSize = true,
-                Location = new Point(S(27), S(50)),
+                Location = new Point(S(93), S(50)),
             };
 
             _refresh = Theme.MakeButton("⟳  Rescan", primary: false);
@@ -68,7 +92,7 @@ namespace MultiEngine.Installer
             add.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             add.Click += async (s, e) => await AddFolderAsync();
 
-            header.Controls.AddRange(new Control[] { title, subtitle, _refresh, add });
+            header.Controls.AddRange(new Control[] { logo, title, subtitle, _refresh, add });
             header.Resize += (s, e) =>
             {
                 _refresh.Location = new Point(header.Width - S(24) - _refresh.Width, S(24));

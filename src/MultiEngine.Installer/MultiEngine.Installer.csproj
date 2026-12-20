@@ -9,7 +9,7 @@
     <RootNamespace>MultiEngine.Installer</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>Multi Engine</Product>
     <Description>Multi Engine co-op installer</Description>
     <Company>Multi Engine</Company>
@@ -33,5 +33,6 @@
 
   <ItemGroup>
     <EmbeddedResource Include="$(PackagesDir)\the-gassal-demo.zip" LogicalName="packages/the-gassal-demo.zip" />
+    <EmbeddedResource Include="logo.png" LogicalName="logo.png" />
   </ItemGroup>
 </Project>
